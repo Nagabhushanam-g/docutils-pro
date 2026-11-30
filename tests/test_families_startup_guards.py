@@ -39,10 +39,13 @@ class AdultAudienceStartupTests(unittest.TestCase):
         self.assertIn("Target audience", PREFLIGHT)
 
     def test_empty_ad_banner_does_not_reserve_large_strip(self):
-        self.assertIn("override fun onAdLoaded() { bannerLoaded = true }", SOURCE)
-        self.assertIn("override fun onAdFailedToLoad(error: LoadAdError) { bannerLoaded = false }", SOURCE)
-        self.assertIn("height(if (bannerLoaded) 58.dp else 1.dp)", SOURCE)
-        self.assertIn("onDispose { bannerView.destroy() }", SOURCE)
+        self.assertIn("override fun onAdLoaded()", SOURCE)
+        self.assertIn("override fun onAdFailedToLoad(error: LoadAdError)", SOURCE)
+        self.assertIn("height(if (bannerFailed) 0.dp else 58.dp)", SOURCE)
+        self.assertIn("bannerErrorCode = error.code", SOURCE)
+        self.assertIn("bannerView.destroy()", SOURCE)
+        self.assertIn('Text("Ad status (testing)")', SOURCE)
+        self.assertIn('Text("Consent permits ad requests: "', SOURCE)
 
     def test_qa_files_remain_separate(self):
         storage = (ROOT / "app/src/main/java/com/docutility/pro/util/DocumentStorage.kt").read_text(encoding="utf-8")
