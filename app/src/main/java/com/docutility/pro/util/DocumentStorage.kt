@@ -10,11 +10,28 @@ import java.io.File
 
 /** Public, user-visible storage. Created on first successful save. Android 10+ scoped storage. */
 object DocumentStorage {
+    private fun storageFolder(context: Context): String =
+        if (context.packageName == "com.docutility.pro.familiesqa")
+            "DocUtils Families QA"
+        else "DocUtils Pro"
+
+    fun pdfDisplayPath(context: Context): String =
+        "Documents/" + storageFolder(context)
+
+    fun imageDisplayPath(context: Context): String =
+        "Pictures/" + storageFolder(context)
+
+    private fun pdfRelativePath(context: Context): String =
+        Environment.DIRECTORY_DOCUMENTS + "/" + storageFolder(context)
+
+    private fun imageRelativePath(context: Context): String =
+        Environment.DIRECTORY_PICTURES + "/" + storageFolder(context)
+
     fun savePdf(context: Context, file: File): Uri {
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, file.name)
             put(MediaStore.MediaColumns.MIME_TYPE, "application/pdf")
-            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_DOCUMENTS + "/DocUtils Pro")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, pdfRelativePath(context))
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
         val resolver = context.contentResolver
@@ -38,7 +55,7 @@ object DocumentStorage {
         val values = ContentValues().apply {
             put(MediaStore.MediaColumns.DISPLAY_NAME, "Scan_${System.currentTimeMillis()}.jpg")
             put(MediaStore.MediaColumns.MIME_TYPE, "image/jpeg")
-            put(MediaStore.MediaColumns.RELATIVE_PATH, Environment.DIRECTORY_PICTURES + "/DocUtils Pro")
+            put(MediaStore.MediaColumns.RELATIVE_PATH, imageRelativePath(context))
             put(MediaStore.MediaColumns.IS_PENDING, 1)
         }
         val resolver = context.contentResolver
@@ -88,7 +105,7 @@ object DocumentStorage {
             MediaStore.MediaColumns.RELATIVE_PATH
         )
         val selection = "${MediaStore.MediaColumns.RELATIVE_PATH}=? OR ${MediaStore.MediaColumns.RELATIVE_PATH}=?"
-        val args = arrayOf("Documents/DocUtils Pro/", "Pictures/DocUtils Pro/")
+        val args = arrayOf(pdfRelativePath(context) + "/", imageRelativePath(context) + "/")
         resolver.query(collection, columns, selection, args, "${MediaStore.MediaColumns.DATE_ADDED} DESC")?.use { cursor ->
             val idColumn = cursor.getColumnIndexOrThrow(MediaStore.Files.FileColumns._ID)
             val nameColumn = cursor.getColumnIndexOrThrow(MediaStore.MediaColumns.DISPLAY_NAME)
