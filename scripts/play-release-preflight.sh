@@ -51,6 +51,13 @@ if [[ "$app" =~ ^ca-app-pub-[0-9]{16}~[0-9]{10}$ ]] &&
    [ "${app%%~*}" = "${banner%%/*}" ] &&
    [ "${app%%~*}" = "${interstitial%%/*}" ]; then
   pass 'Production App ID, Banner ID and Interstitial ID have consistent valid formats'
+  if [ "$app" = "ca-app-pub-6033141480100673~9074817225" ] &&
+     [ "$banner" = "ca-app-pub-6033141480100673/6584385251" ] &&
+     [ "$interstitial" = "ca-app-pub-6033141480100673/4696588517" ]; then
+    pass 'AdMob identifiers match the owner-confirmed DocUtils Pro app and ad units'
+  else
+    fail 'AdMob identifiers do not match the newly registered DocUtils Pro App, Banner, and Interstitial units'
+  fi
 else
   fail 'Invalid/missing production AdMob IDs or inconsistent publisher; verify ad-unit type in AdMob'
 fi
