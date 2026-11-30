@@ -20,6 +20,16 @@ python .\\release-site\\prepare-privacy.py --publisher "YOUR LEGAL PUBLISHER NAM
 
 Do not use placeholder details, private email addresses you don't want publicly displayed, or an audience statement you have not verified in Google Play Console. The tool does **not** deploy anything, refuses to overwrite an existing privacy page, and leaves the owner responsible for reviewing regional legal obligations and Play Data safety declarations. After generating the page, inspect it thoroughly, add a privacy policy link to the website homepage, and only then publish via Firebase Hosting. If the page already exists, review it and deliberately manage its updates rather than regenerating over it.
 
+## Stage the 18+ reviewed policy for Firebase Hosting
+
+The confirmed public details are publisher **Nagabhushana Guntreddi** and email **bhushanam2nag@gmail.com**. Review `privacy.review.html` against the actual released app and Play Console Data safety responses, then from the repository root run:
+
+```powershell
+python .\\release-site\\stage-reviewed-site.py --approve-reviewed-policy
+```
+
+This **only stages** `public/privacy.html` and updates the homepage link on your computer. It does not deploy or change GitHub Actions variables. The explicit approval flag means that the publisher has checked the wording; do not use it without that review. Then use Firebase Hosting deployment instructions below and verify the public pages.
+
 ## Deployment from a trusted computer
 
 1. Create/choose your **own** Firebase project and enable Firebase Hosting.
