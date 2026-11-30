@@ -1,6 +1,12 @@
 name: Build Play Store AAB
 run-name: DocUtils Play bundle • ${{ github.sha }}
 on:
+  # A narrowly scoped push trigger permits building the first verified AAB
+  # from an authorized workflow update without automating Play publication.
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/build-release-aab.yml'
   workflow_dispatch:
 permissions:
   contents: read
