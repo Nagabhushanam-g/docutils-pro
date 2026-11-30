@@ -373,7 +373,7 @@ fun MainScreen(
             val allowed = pages.size
             val saved = pages.take(allowed).mapNotNull { runCatching { DocumentStorage.saveScannedImage(context, it) }.getOrNull() }
             selectedUris = selectedUris + saved
-            feedback = "${saved.size} cropped image(s) saved to Pictures/DocUtils Pro"
+            feedback = "${saved.size} cropped image(s) saved to ${DocumentStorage.imageDisplayPath(context)}"
             recentFiles = runCatching { DocumentStorage.recentFiles(context, 500) }.getOrDefault(recentFiles)
         }
     }
@@ -386,7 +386,7 @@ fun MainScreen(
             pendingCameraUri?.let { uri ->
                 runCatching { DocumentStorage.saveScannedImage(context, uri) }.onSuccess { saved ->
                     selectedUris = selectedUris + saved
-                    feedback = "Photo saved to Pictures/DocUtils Pro"
+                    feedback = "Photo saved to ${DocumentStorage.imageDisplayPath(context)}"
                     recentFiles = runCatching { DocumentStorage.recentFiles(context) }.getOrDefault(recentFiles)
                 }.onFailure { Toast.makeText(context, "Unable to save photo", Toast.LENGTH_LONG).show() }
             }
@@ -518,7 +518,7 @@ fun MainScreen(
                                 autoCroppedUris = (autoCroppedUris - uri) + saved
                             } else selectedUris = selectedUris + saved
                             recentFiles = runCatching { DocumentStorage.recentFiles(context, 500) }.getOrDefault(recentFiles)
-                            feedback = "Adjusted crop saved to Pictures/DocUtils Pro"
+                            feedback = "Adjusted crop saved to ${DocumentStorage.imageDisplayPath(context)}"
                             cropUri = null
                         }.onFailure { feedback = "Unable to crop image: ${it.message}" }
                     }
@@ -874,7 +874,7 @@ fun MainScreen(
                                 latestSavedPdfUri = saved.getOrNull()
                                 latestPdf = file
                                 recentFiles = runCatching { DocumentStorage.recentFiles(context) }.getOrDefault(recentFiles)
-                                feedback = "Saved to Documents/DocUtils Pro • ${selectedUris.size} page(s) • ${file.length() / 1024} KB"
+                                feedback = "Saved to ${DocumentStorage.pdfDisplayPath(context)} • ${selectedUris.size} page(s) • ${file.length() / 1024} KB"
                                 // Show interstitial ad before triggering share/view intent
                                 onShowAd {
                                     val uri = latestSavedPdfUri ?: pdfUri(file)
@@ -883,7 +883,7 @@ fun MainScreen(
                                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                     }
                                     runCatching { context.startActivity(Intent.createChooser(intent, "Open PDF")) }
-                                        .onFailure { Toast.makeText(context, "No PDF viewer found. The PDF is saved in Documents/DocUtils Pro.", Toast.LENGTH_LONG).show() }
+                                        .onFailure { Toast.makeText(context, "No PDF viewer found. The PDF is saved in ${DocumentStorage.pdfDisplayPath(context)}.", Toast.LENGTH_LONG).show() }
                                 }
                             }.onFailure {
                                 Toast.makeText(context, "Failed to create PDF", Toast.LENGTH_SHORT).show()
@@ -907,7 +907,7 @@ fun MainScreen(
             }
             HorizontalDivider()
             Text("My Files & Folders", style = MaterialTheme.typography.titleLarge)
-            Text("Automatically saved to Documents/DocUtils Pro and Pictures/DocUtils Pro", style = MaterialTheme.typography.bodySmall)
+            Text("Automatically saved to ${DocumentStorage.pdfDisplayPath(context)} and ${DocumentStorage.imageDisplayPath(context)}", style = MaterialTheme.typography.bodySmall)
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf("All", "PDFs", "Images").forEach { category ->
                     val count = when (category) {
