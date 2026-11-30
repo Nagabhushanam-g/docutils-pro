@@ -47,6 +47,16 @@ class AdultAudienceStartupTests(unittest.TestCase):
         self.assertIn('Text("Ad status (testing)")', SOURCE)
         self.assertIn('Text("Consent permits ad requests: "', SOURCE)
 
+    def test_post_conversion_ad_diagnostics_and_cooldown(self):
+        admanager = (ROOT / "app/src/main/java/com/docutility/pro/monetization/AdManager.kt").read_text(encoding="utf-8")
+        self.assertIn("MIN_COMPLETED_ACTIONS_BETWEEN_ADS = 1", admanager)
+        self.assertIn("MIN_INTERVAL_BETWEEN_ADS_MS = 120_000L", admanager)
+        self.assertIn("val status: StateFlow<String>", admanager)
+        self.assertIn("Interstitial request failed (code", admanager)
+        self.assertIn('Text("Interstitial: " + interstitialStatus)', SOURCE)
+        self.assertIn("bannerView.destroy()", SOURCE)
+        self.assertNotIn("bannerView.adListener = null", SOURCE)
+
     def test_qa_files_remain_separate(self):
         storage = (ROOT / "app/src/main/java/com/docutility/pro/util/DocumentStorage.kt").read_text(encoding="utf-8")
         manifest = (ROOT / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
