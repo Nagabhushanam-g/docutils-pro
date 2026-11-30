@@ -86,11 +86,13 @@ class MainActivity : ComponentActivity() {
             val purchaseAvailable by billingManager.purchaseAvailable.collectAsState()
             val adsAllowed by consentManager.canRequestAds.collectAsState()
             val privacyOptionsRequired by consentManager.privacyOptionsRequired.collectAsState()
+            val interstitialStatus by adManager.status.collectAsState()
             MainScreen(
                 isProUser = isProUser,
                 purchaseAvailable = purchaseAvailable,
                 adsAllowed = adsAllowed,
                 privacyOptionsRequired = privacyOptionsRequired,
+                interstitialStatus = interstitialStatus,
                 showPurchaseControls = true,
                 onPrivacyOptions = { consentManager.showPrivacyOptions() },
                 onRestorePurchases = {
@@ -124,6 +126,7 @@ fun MainScreen(
     purchaseAvailable: Boolean,
     adsAllowed: Boolean,
     privacyOptionsRequired: Boolean,
+    interstitialStatus: String,
     showPurchaseControls: Boolean,
     onPrivacyOptions: () -> Unit,
     onRestorePurchases: () -> Unit,
@@ -512,6 +515,7 @@ fun MainScreen(
                     Text("Ad-free purchase: " + if (isProUser) "Active" else "Not active")
                     Text("Consent permits ad requests: " + if (adsAllowed) "Yes" else "No / not yet")
                     Text("Banner: " + bannerStatus)
+                    Text("Interstitial: " + interstitialStatus)
                     bannerErrorCode?.let { code ->
                         Text("Banner error code: $code")
                         if (code == 3) Text("No fill: Google did not return an ad for this request.")
