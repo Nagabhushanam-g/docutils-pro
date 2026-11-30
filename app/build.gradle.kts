@@ -38,6 +38,7 @@ android {
             if (System.getenv("DOCUTILS_ISOLATED_QA") == "true") {
                 applicationIdSuffix = ".familiesqa"
                 versionNameSuffix = "-families-qa"
+                manifestPlaceholders["docutilsAppLabel"] = "DocUtils Families QA"
             }
         }
     }
@@ -47,6 +48,7 @@ android {
     val privacyPolicyUrl = System.getenv("DOCUTILS_PRIVACY_POLICY_URL").orEmpty()
     defaultConfig {
         manifestPlaceholders["admobAppId"] = admobAppId
+        manifestPlaceholders["docutilsAppLabel"] = "DocUtils Pro"
         buildConfigField("String", "ADMOB_BANNER_ID", "\"$admobBannerId\"")
         buildConfigField("String", "ADMOB_INTERSTITIAL_ID", "\"$admobInterstitialId\"")
         buildConfigField("String", "PRIVACY_POLICY_URL", "\"$privacyPolicyUrl\"")
