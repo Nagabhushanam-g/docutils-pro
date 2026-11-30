@@ -135,6 +135,12 @@ fun MainScreen(
     var selectedUris by remember { mutableStateOf<List<Uri>>(emptyList()) }
     var previewUri by remember { mutableStateOf<Uri?>(null) }
     var moreMenuExpanded by remember { mutableStateOf(false) }
+    // Local-only diagnostic state: never record ad IDs or device identifiers.
+    var bannerStatus by remember { mutableStateOf("Not requested") }
+    var bannerErrorCode by remember { mutableStateOf<Int?>(null) }
+    var bannerRetry by remember { mutableIntStateOf(0) }
+    var showAdDiagnostics by remember { mutableStateOf(false) }
+
     var cropUri by remember { mutableStateOf<Uri?>(null) }
     var autoCropInProgress by remember { mutableStateOf(false) }
     var autoCropOriginals by remember { mutableStateOf<Map<Uri, Uri>>(emptyMap()) }
@@ -497,6 +503,39 @@ fun MainScreen(
         )
     }
 
+    if (showAdDiagnostics) {
+        AlertDialog(
+            onDismissRequest = { showAdDiagnostics = false },
+            title = { Text("Advertising status") },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Ad-free purchase: " + if (isProUser) "Active" else "Not active")
+                    Text("Consent permits ad requests: " + if (adsAllowed) "Yes" else "No / not yet")
+                    Text("Banner: " + bannerStatus)
+                    bannerErrorCode?.let { code ->
+                        Text("Banner error code: $code")
+                        if (code == 3) Text("No fill: Google did not return an ad for this request.")
+                    }
+                    Text(
+                        "A missing ad may be caused by consent, availability, AdMob account review, or network settings. This screen displays no personal data.",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showAdDiagnostics = false
+                    if (!isProUser && adsAllowed) {
+                        bannerStatus = "Retrying"
+                        bannerErrorCode = null
+                        bannerRetry++
+                    }
+                }) { Text("Retry banner") }
+            },
+            dismissButton = { TextButton(onClick = { showAdDiagnostics = false }) { Text("Close") } }
+        )
+    }
+
     Scaffold(
         topBar = {
             TopAppBar(
@@ -523,6 +562,13 @@ fun MainScreen(
                                         }
                                     )
                                 }
+                                DropdownMenuItem(
+                                    text = { Text("Ad status (testing)") },
+                                    onClick = {
+                                        moreMenuExpanded = false
+                                        showAdDiagnostics = true
+                                    }
+                                )
                                 if (privacyOptionsRequired) {
                                     DropdownMenuItem(
                                         text = { Text("Ad privacy choices") },
@@ -556,27 +602,45 @@ fun MainScreen(
             if (!isProUser && adsAllowed) {
                 // Keep the document workspace full-height until an ad is loaded.
                 // No empty banner strip on no-fill/offline/error responses.
-                var bannerLoaded by remember { mutableStateOf(false) }
+                var bannerLoaded by remember(bannerRetry) { mutableStateOf(false) }
+                var bannerFailed by remember(bannerRetry) { mutableStateOf(false) }
                 val bannerContext = LocalContext.current
-                val bannerView = remember(bannerContext) {
+                val bannerView = remember(bannerContext, bannerRetry) {
                     AdView(bannerContext).apply {
                         setAdSize(AdSize.BANNER)
                         adUnitId = BuildConfig.ADMOB_BANNER_ID
                     }
                 }
                 DisposableEffect(bannerView) {
+                    bannerStatus = "Loading"
+                    bannerErrorCode = null
                     bannerView.adListener = object : AdListener() {
-                        override fun onAdLoaded() { bannerLoaded = true }
-                        override fun onAdFailedToLoad(error: LoadAdError) { bannerLoaded = false }
+                        override fun onAdLoaded() {
+                            bannerLoaded = true
+                            bannerFailed = false
+                            bannerStatus = "Loaded"
+                            bannerErrorCode = null
+                        }
+                        override fun onAdFailedToLoad(error: LoadAdError) {
+                            bannerLoaded = false
+                            bannerFailed = true
+                            bannerStatus = "Request failed"
+                            bannerErrorCode = error.code
+                            android.util.Log.w("DocUtilsAds", "Banner failed with code " + error.code)
+                        }
                     }
                     bannerView.loadAd(AdRequest.Builder().build())
-                    onDispose { bannerView.destroy() }
+                    onDispose {
+                        bannerView.adListener = null
+                        bannerView.destroy()
+                    }
                 }
-                // Attach the AdView even while waiting for an ad. A 1dp
-                // placeholder avoids reserving a blank 50-58dp banner area.
+                // Give the native AdView full height while loading. A 1dp
+                // placeholder could prevent measuring/rendering and harm loading.
+                // Only collapse after a definite load failure.
                 Box(
                     modifier = Modifier.fillMaxWidth()
-                        .height(if (bannerLoaded) 58.dp else 1.dp),
+                        .height(if (bannerFailed) 0.dp else 58.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     AndroidView(
