@@ -45,6 +45,8 @@ import com.docutility.pro.util.DocumentStorage
 import com.docutility.pro.util.OfficePdfConverter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.google.android.gms.ads.AdListener
+import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
@@ -552,23 +554,35 @@ fun MainScreen(
         },
         bottomBar = {
             if (!isProUser && adsAllowed) {
-                // AdMob Banner at bottom
-                Surface(tonalElevation = 2.dp) {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().height(58.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        AndroidView(
-                            modifier = Modifier.fillMaxWidth().height(50.dp),
-                            factory = { ctx ->
-                                AdView(ctx).apply {
-                                    setAdSize(AdSize.BANNER)
-                                    adUnitId = BuildConfig.ADMOB_BANNER_ID
-                                    loadAd(AdRequest.Builder().build())
-                                }
-                            }
-                        )
+                // Keep the document workspace full-height until an ad is loaded.
+                // No empty banner strip on no-fill/offline/error responses.
+                var bannerLoaded by remember { mutableStateOf(false) }
+                val bannerContext = LocalContext.current
+                val bannerView = remember(bannerContext) {
+                    AdView(bannerContext).apply {
+                        setAdSize(AdSize.BANNER)
+                        adUnitId = BuildConfig.ADMOB_BANNER_ID
                     }
+                }
+                DisposableEffect(bannerView) {
+                    bannerView.adListener = object : AdListener() {
+                        override fun onAdLoaded() { bannerLoaded = true }
+                        override fun onAdFailedToLoad(error: LoadAdError) { bannerLoaded = false }
+                    }
+                    bannerView.loadAd(AdRequest.Builder().build())
+                    onDispose { bannerView.destroy() }
+                }
+                // Attach the AdView even while waiting for an ad. A 1dp
+                // placeholder avoids reserving a blank 50-58dp banner area.
+                Box(
+                    modifier = Modifier.fillMaxWidth()
+                        .height(if (bannerLoaded) 58.dp else 1.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    AndroidView(
+                        factory = { bannerView },
+                        modifier = Modifier.fillMaxWidth().height(50.dp)
+                    )
                 }
             }
         }
