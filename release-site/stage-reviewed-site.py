@@ -24,7 +24,7 @@ def stage(approve: bool):
     for required in ("Nagabhushana Guntreddi", "bhushanam2nag@gmail.com", "adults aged 18"):
         if required.lower() not in review.lower():
             raise ValueError("Privacy review page does not contain confirmed publisher, contact and audience: " + required)
-    if re.search(r"\\[INSERT|\\[PUBLISH|DRAFT — DO NOT PUBLISH", review, flags=re.I):
+    if re.search(r"\[INSERT|\[PUBLISH|DRAFT — DO NOT PUBLISH", review, flags=re.I):
         raise ValueError("Privacy review page contains unfinished draft markers.")
     policy = review.replace("Privacy Policy (Review Copy)", "Privacy Policy").replace(
         "Proposed effective date:", "Effective date:"
