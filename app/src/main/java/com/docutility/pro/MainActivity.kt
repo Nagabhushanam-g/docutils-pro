@@ -631,7 +631,6 @@ fun MainScreen(
                     }
                     bannerView.loadAd(AdRequest.Builder().build())
                     onDispose {
-                        bannerView.adListener = null
                         bannerView.destroy()
                     }
                 }
