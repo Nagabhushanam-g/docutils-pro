@@ -1,4 +1,6 @@
 name: Build Play Store AAB
+# Manual or workflow-file push triggers generate a signed artifact only.
+# They never publish automatically; review in Google Play internal testing.
 run-name: DocUtils Play bundle • ${{ github.sha }}
 on:
   # A narrowly scoped push trigger permits building the first verified AAB
