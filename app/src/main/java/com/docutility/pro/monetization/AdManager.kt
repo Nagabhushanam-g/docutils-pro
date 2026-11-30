@@ -10,6 +10,8 @@ import com.google.android.gms.ads.FullScreenContentCallback
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * Full-screen advertising is optional, and always occurs at a natural break
@@ -20,12 +22,16 @@ import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
  */
 class AdManager(private val context: Context) {
     companion object {
-        private const val MIN_COMPLETED_ACTIONS_BETWEEN_ADS = 3
+        // Eligible from the first completed conversion, but never repeat
+        // more often than the cooldown and never delay the saved document.
+        private const val MIN_COMPLETED_ACTIONS_BETWEEN_ADS = 1
         private const val MIN_INTERVAL_BETWEEN_ADS_MS = 120_000L
         private const val MAX_AD_AGE_MS = 55 * 60_000L
     }
 
     private val interstitialId = BuildConfig.ADMOB_INTERSTITIAL_ID
+    private val _status = MutableStateFlow("Not requested")
+    val status: StateFlow<String> = _status
     private var interstitialAd: InterstitialAd? = null
     private var isLoading = false
     private var adLoadedAtMs = 0L
@@ -34,10 +40,12 @@ class AdManager(private val context: Context) {
 
     fun afterCompletedAction(activity: Activity, onContinue: () -> Unit) {
         completedActionsSinceAd++
+        _status.value = "Conversion complete; checking ad eligibility"
         val now = SystemClock.elapsedRealtime()
         if (completedActionsSinceAd < MIN_COMPLETED_ACTIONS_BETWEEN_ADS ||
             (lastAdShownAtMs > 0L && now - lastAdShownAtMs < MIN_INTERVAL_BETWEEN_ADS_MS)
         ) {
+            _status.value = "Skipped by frequency limit or cooldown"
             loadInterstitial()
             onContinue()
             return
@@ -45,6 +53,7 @@ class AdManager(private val context: Context) {
 
         val ad = interstitialAd
         if (ad == null || now - adLoadedAtMs > MAX_AD_AGE_MS) {
+            _status.value = if (ad == null) "No interstitial ready; PDF opened normally" else "Cached interstitial expired"
             interstitialAd = null
             loadInterstitial()
             onContinue()
@@ -55,16 +64,19 @@ class AdManager(private val context: Context) {
         interstitialAd = null
         ad.fullScreenContentCallback = object : FullScreenContentCallback() {
             override fun onAdShowedFullScreenContent() {
+                _status.value = "Interstitial shown"
                 lastAdShownAtMs = SystemClock.elapsedRealtime()
                 completedActionsSinceAd = 0
             }
 
             override fun onAdDismissedFullScreenContent() {
+                _status.value = "Interstitial dismissed; document opened"
                 loadInterstitial()
                 onContinue()
             }
 
             override fun onAdFailedToShowFullScreenContent(error: AdError) {
+                _status.value = "Interstitial failed to display (code ${error.code})"
                 loadInterstitial()
                 onContinue()
             }
@@ -75,6 +87,7 @@ class AdManager(private val context: Context) {
     fun loadInterstitial() {
         if (isLoading || interstitialAd != null) return
         isLoading = true
+        _status.value = "Loading interstitial"
         InterstitialAd.load(
             context,
             interstitialId,
@@ -84,11 +97,14 @@ class AdManager(private val context: Context) {
                     isLoading = false
                     interstitialAd = ad
                     adLoadedAtMs = SystemClock.elapsedRealtime()
+                    _status.value = "Interstitial loaded; ready after conversion"
                 }
 
                 override fun onAdFailedToLoad(error: LoadAdError) {
                     isLoading = false
                     interstitialAd = null
+                    _status.value = "Interstitial request failed (code ${error.code})"
+                    android.util.Log.w("DocUtilsAds", "Interstitial load failed with code " + error.code)
                 }
             }
         )
