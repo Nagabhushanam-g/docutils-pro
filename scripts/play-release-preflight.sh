@@ -84,7 +84,7 @@ root="${site%/}"
 if [[ "$root" =~ ^https://[A-Za-z0-9][A-Za-z0-9.-]*$ ]]; then
   sellers="$(mktemp)"
   if curl --fail --location --silent --show-error --max-time 20 "$root/app-ads.txt" > "$sellers" &&
-    tr -d '\r' < "$sellers" | grep -Eq '^google\.com,[[:space:]]*pub-5641577537743477,[[:space:]]*DIRECT,[[:space:]]*f08c47fec0942fa0[[:space:]]*$'; then
+    tr -d '\r' < "$sellers" | grep -Eq '^google\.com,[[:space:]]*pub-6033141480100673,[[:space:]]*DIRECT,[[:space:]]*f08c47fec0942fa0[[:space:]]*$'; then
     pass 'Website root /app-ads.txt is publicly accessible and includes this AdMob publisher'
   else
     fail 'app-ads.txt missing, inaccessible, or does not match the publisher at the website root'
