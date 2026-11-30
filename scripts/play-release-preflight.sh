@@ -95,8 +95,8 @@ else
 fi
 warn 'Confirm the same developer website is set in Google Play and AdMob verifies the app-ads.txt file'
 
-printf '\\n### Target audience — adults aged 18 and over\\n' >> "$SUMMARY"
-audience_status="$(tr -d '\\r\\n' < docs/FAMILIES_RELEASE_STATUS.txt 2>/dev/null || true)"
+printf '\n### Target audience — adults aged 18 and over\n' >> "$SUMMARY"
+audience_status="$(tr -d '\r\n' < docs/FAMILIES_RELEASE_STATUS.txt 2>/dev/null || true)"
 if [ "$audience_status" = "ADULT_ONLY" ]; then
   pass 'Repository intent declares an 18+ adult target audience'
   warn 'Play Console must actually select 18 and over only; restrict minor access when offered. This audit does not verify user age or Play Console choices.'
