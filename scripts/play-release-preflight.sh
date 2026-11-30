@@ -95,13 +95,14 @@ else
 fi
 warn 'Confirm the same developer website is set in Google Play and AdMob verifies the app-ads.txt file'
 
-printf '\n### Families target audience — all ages including children\n' >> "$SUMMARY"
-families_status="$(tr -d '\r\n' < docs/FAMILIES_RELEASE_STATUS.txt 2>/dev/null || true)"
-if [ "$families_status" = "APPROVED" ]; then
-  pass 'Publisher marked Families review approved; verify the checklist and latest SDK versions before release'
-  warn 'Families compliance requires manual review of the final app, SDK behavior and Play disclosures'
+printf '\\n### Target audience — adults aged 18 and over\\n' >> "$SUMMARY"
+audience_status="$(tr -d '\\r\\n' < docs/FAMILIES_RELEASE_STATUS.txt 2>/dev/null || true)"
+if [ "$audience_status" = "ADULT_ONLY" ]; then
+  pass 'Repository intent declares an 18+ adult target audience'
+  warn 'Play Console must actually select 18 and over only; restrict minor access when offered. This audit does not verify user age or Play Console choices.'
+  warn 'Review store listing, imagery and advertising to ensure they do not target children'
 else
-  fail 'All-ages audience includes children: Families compliance is PENDING. Complete docs/FAMILIES_RELEASE_REVIEW.md before a Play release.'
+  fail 'Target audience marker is missing or differs from the approved 18+ audience. Review docs/FAMILIES_RELEASE_STATUS.txt before release.'
 fi
 
 printf '\n### Play Console — manual checks\n' >> "$SUMMARY"
