@@ -1,0 +1,67 @@
+name: Validate Play Upload Signing
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/validate-play-upload-signing.yml'
+permissions:
+  contents: read
+jobs:
+  signing-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Check upload keystore, password, alias and certificate
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.DOCUTILS_RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.DOCUTILS_RELEASE_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.DOCUTILS_RELEASE_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.DOCUTILS_RELEASE_KEY_PASSWORD }}
+          CERT_SHA256: ${{ vars.DOCUTILS_RELEASE_UPLOAD_CERT_SHA256 }}
+        run: |
+          set -euo pipefail
+          for variable in KEYSTORE_BASE64 STORE_PASSWORD KEY_ALIAS KEY_PASSWORD CERT_SHA256; do
+            if [ -z "${!variable:-}" ]; then
+              echo "::error::Required upload signing configuration missing: $variable"
+              exit 1
+            fi
+          done
+          if [[ ! "$CERT_SHA256" =~ ^[[:xdigit:]]{64}$ ]]; then
+            echo "::error::Upload certificate SHA-256 must contain 64 hexadecimal characters"
+            exit 1
+          fi
+          WORKDIR="$(mktemp -d)"
+          trap 'rm -rf "$WORKDIR"' EXIT
+          umask 077
+          if ! printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$WORKDIR/upload.jks"; then
+            echo "::error::Upload keystore base64 cannot be decoded"
+            exit 1
+          fi
+          if ! keytool -list -keystore "$WORKDIR/upload.jks" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null 2>&1; then
+            echo "::error::Upload keystore password or alias is invalid"
+            exit 1
+          fi
+          if ! keytool -certreq -keystore "$WORKDIR/upload.jks" -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" -alias "$KEY_ALIAS" -file "$WORKDIR/key.csr" >/dev/null 2>&1; then
+            echo "::error::Upload key password is invalid"
+            exit 1
+          fi
+          if ! keytool -exportcert -keystore "$WORKDIR/upload.jks" -storepass "$STORE_PASSWORD" -alias "$KEY_ALIAS" -file "$WORKDIR/cert.der" >/dev/null 2>&1; then
+            echo "::error::Unable to export public upload certificate"
+            exit 1
+          fi
+          ACTUAL="$(sha256sum "$WORKDIR/cert.der" | cut -d' ' -f1)"
+          if [[ "${ACTUAL,,}" != "${CERT_SHA256,,}" ]]; then
+            echo "::error::Certificate does not match the pinned SHA-256 variable"
+            exit 1
+          fi
+          if [ "$ACTUAL" = "518360924041db59d45ca761cf4babaf484dc978756d8f5fd7446d27872af85b" ]; then
+            echo "::error::The release upload key matches the forbidden debug certificate"
+            exit 1
+          fi
+          echo "### Play upload signing identity verified" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Key material decoded and keystore opened successfully" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Key alias and key password validated" >> "$GITHUB_STEP_SUMMARY"
+          echo "- Pinned public certificate fingerprint matched" >> "$GITHUB_STEP_SUMMARY"
+          echo "- No private signing material was printed or published" >> "$GITHUB_STEP_SUMMARY"
