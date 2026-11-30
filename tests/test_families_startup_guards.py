@@ -43,6 +43,17 @@ class FamiliesStartupGuardTests(unittest.TestCase):
         self.assertIn('families_status', PREFLIGHT)
         self.assertIn('Families compliance is PENDING', PREFLIGHT)
 
+    def test_qa_files_do_not_share_main_app_folder(self):
+        storage = (ROOT / "app/src/main/java/com/docutility/pro/util/DocumentStorage.kt").read_text(encoding="utf-8")
+        manifest = (ROOT / "app/src/main/AndroidManifest.xml").read_text(encoding="utf-8")
+        gradle = (ROOT / "app/build.gradle.kts").read_text(encoding="utf-8")
+        self.assertIn('"com.docutility.pro.familiesqa"', storage)
+        self.assertIn('"DocUtils Families QA"', storage)
+        self.assertIn('pdfRelativePath(context) + "/"', storage)
+        self.assertIn('imageRelativePath(context) + "/"', storage)
+        self.assertIn('manifestPlaceholders["docutilsAppLabel"] = "DocUtils Families QA"', gradle)
+        self.assertIn('android:label="${docutilsAppLabel}"', manifest)
+
     def test_unknown_age_not_stored_as_adult(self):
         self.assertIn("selectedAgeTier by mutableStateOf<AgeTier?>(null)", SOURCE)
         self.assertFalse(re.search(r"selectedAgeTier\s*=\s*AgeTier.ADULT", SOURCE))
