@@ -39,9 +39,9 @@ jobs:
           DOCUTILS_RELEASE_KEY_ALIAS: ${{ secrets.DOCUTILS_RELEASE_KEY_ALIAS }}
           DOCUTILS_RELEASE_KEY_PASSWORD: ${{ secrets.DOCUTILS_RELEASE_KEY_PASSWORD }}
           DOCUTILS_RELEASE_UPLOAD_CERT_SHA256: ${{ vars.DOCUTILS_RELEASE_UPLOAD_CERT_SHA256 }}
-          DOCUTILS_ADMOB_APP_ID: ${{ vars.DOCUTILS_ADMOB_APP_ID || 'ca-app-pub-5641577537743477~7968264475' }}
-          DOCUTILS_ADMOB_BANNER_ID: ${{ vars.DOCUTILS_ADMOB_BANNER_ID || 'ca-app-pub-5641577537743477/2085382400' }}
-          DOCUTILS_ADMOB_INTERSTITIAL_ID: ${{ vars.DOCUTILS_ADMOB_INTERSTITIAL_ID || 'ca-app-pub-5641577537743477/2972068609' }}
+          DOCUTILS_ADMOB_APP_ID: ${{ vars.DOCUTILS_ADMOB_APP_ID }}
+          DOCUTILS_ADMOB_BANNER_ID: ${{ vars.DOCUTILS_ADMOB_BANNER_ID }}
+          DOCUTILS_ADMOB_INTERSTITIAL_ID: ${{ vars.DOCUTILS_ADMOB_INTERSTITIAL_ID }}
           DOCUTILS_PRIVACY_POLICY_URL: ${{ vars.DOCUTILS_PRIVACY_POLICY_URL }}
           DOCUTILS_DEVELOPER_SITE_URL: ${{ vars.DOCUTILS_DEVELOPER_SITE_URL }}
         run: bash scripts/play-release-preflight.sh
@@ -52,9 +52,9 @@ jobs:
           DOCUTILS_RELEASE_KEY_ALIAS: ${{ secrets.DOCUTILS_RELEASE_KEY_ALIAS }}
           DOCUTILS_RELEASE_KEY_PASSWORD: ${{ secrets.DOCUTILS_RELEASE_KEY_PASSWORD }}
           DOCUTILS_RELEASE_UPLOAD_CERT_SHA256: ${{ vars.DOCUTILS_RELEASE_UPLOAD_CERT_SHA256 }}
-          DOCUTILS_ADMOB_APP_ID: ${{ vars.DOCUTILS_ADMOB_APP_ID || 'ca-app-pub-5641577537743477~7968264475' }}
-          DOCUTILS_ADMOB_BANNER_ID: ${{ vars.DOCUTILS_ADMOB_BANNER_ID || 'ca-app-pub-5641577537743477/2085382400' }}
-          DOCUTILS_ADMOB_INTERSTITIAL_ID: ${{ vars.DOCUTILS_ADMOB_INTERSTITIAL_ID || 'ca-app-pub-5641577537743477/2972068609' }}
+          DOCUTILS_ADMOB_APP_ID: ${{ vars.DOCUTILS_ADMOB_APP_ID }}
+          DOCUTILS_ADMOB_BANNER_ID: ${{ vars.DOCUTILS_ADMOB_BANNER_ID }}
+          DOCUTILS_ADMOB_INTERSTITIAL_ID: ${{ vars.DOCUTILS_ADMOB_INTERSTITIAL_ID }}
           DOCUTILS_PRIVACY_POLICY_URL: ${{ vars.DOCUTILS_PRIVACY_POLICY_URL }}
         run: |
           set -euo pipefail
@@ -88,6 +88,15 @@ jobs:
           fi
           if [[ ! "$DOCUTILS_ADMOB_BANNER_ID" =~ ^ca-app-pub-[0-9]{16}/[0-9]{10}$ ]] || [[ ! "$DOCUTILS_ADMOB_INTERSTITIAL_ID" =~ ^ca-app-pub-[0-9]{16}/[0-9]{10}$ ]]; then
             echo "::error::Invalid AdMob ad-unit ID format: expected ca-app-pub-xxxxxxxxxxxxxxxx/yyyyyyyyyy"
+            exit 1
+          fi
+          # Owner selected the current AdMob publisher. Never produce a
+          # signed bundle with the old publisher or inconsistent ad IDs.
+          EXPECTED_ADMOB_PUBLISHER="ca-app-pub-6033141480100673"
+          if [[ "${DOCUTILS_ADMOB_APP_ID%%~*}" != "$EXPECTED_ADMOB_PUBLISHER" ]] ||
+             [[ "${DOCUTILS_ADMOB_BANNER_ID%%/*}" != "$EXPECTED_ADMOB_PUBLISHER" ]] ||
+             [[ "${DOCUTILS_ADMOB_INTERSTITIAL_ID%%/*}" != "$EXPECTED_ADMOB_PUBLISHER" ]]; then
+            echo "::error::The AdMob app, banner and interstitial IDs must belong to the selected publisher 6033141480100673."
             exit 1
           fi
           if [ "$DOCUTILS_ADMOB_BANNER_ID" = "$DOCUTILS_ADMOB_INTERSTITIAL_ID" ]; then
@@ -128,9 +137,9 @@ jobs:
           DOCUTILS_RELEASE_STORE_PASSWORD: ${{ secrets.DOCUTILS_RELEASE_STORE_PASSWORD }}
           DOCUTILS_RELEASE_KEY_ALIAS: ${{ secrets.DOCUTILS_RELEASE_KEY_ALIAS }}
           DOCUTILS_RELEASE_KEY_PASSWORD: ${{ secrets.DOCUTILS_RELEASE_KEY_PASSWORD }}
-          DOCUTILS_ADMOB_APP_ID: ${{ vars.DOCUTILS_ADMOB_APP_ID || 'ca-app-pub-5641577537743477~7968264475' }}
-          DOCUTILS_ADMOB_BANNER_ID: ${{ vars.DOCUTILS_ADMOB_BANNER_ID || 'ca-app-pub-5641577537743477/2085382400' }}
-          DOCUTILS_ADMOB_INTERSTITIAL_ID: ${{ vars.DOCUTILS_ADMOB_INTERSTITIAL_ID || 'ca-app-pub-5641577537743477/2972068609' }}
+          DOCUTILS_ADMOB_APP_ID: ${{ vars.DOCUTILS_ADMOB_APP_ID }}
+          DOCUTILS_ADMOB_BANNER_ID: ${{ vars.DOCUTILS_ADMOB_BANNER_ID }}
+          DOCUTILS_ADMOB_INTERSTITIAL_ID: ${{ vars.DOCUTILS_ADMOB_INTERSTITIAL_ID }}
           DOCUTILS_PRIVACY_POLICY_URL: ${{ vars.DOCUTILS_PRIVACY_POLICY_URL }}
         run: |
           set -euo pipefail
